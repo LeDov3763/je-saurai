@@ -72,7 +72,8 @@ const room={
   async join(name,opts){
     const host=!!(opts&&opts.host),hostId=PREFIX+name;
     let mine={},other=null,conn=null,left=false,subs=[],lost=[],retry=null,peer=null,tries=0;
-    const emit=()=>subs.forEach(f=>{try{f({peers:R.peers()})}catch(e){}});
+    let emitQ=false;
+    const emit=()=>{if(emitQ)return;emitQ=true;queueMicrotask(()=>{emitQ=false;subs.forEach(f=>{try{f({peers:R.peers()})}catch(e){}})})};
     const send=()=>{if(conn&&conn.open)try{conn.send({t:"p",pr:mine})}catch(e){}};
     function attach(c){
       if(conn&&conn!==c)try{conn.close()}catch(e){}
@@ -1665,6 +1666,7 @@ function dStart(){
   pres({st:"themes"});D.ph="themes";dRender();
 }
 function dMakeCfg(){
+  if(D.ph!=="themes")return;D.ph="play";
   const o=O(),s=dSet();
   const ths=[...new Set([...(D.p.th||[]),...o.th].filter(t=>THEMES.includes(t)))];
   const per=Math.min(10,Math.round(20/Math.max(1,ths.length))),used=new Set(),qs=[];
